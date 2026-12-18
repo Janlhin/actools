@@ -84,21 +84,9 @@ namespace AcManager.Tools.Miscellaneous {
         }
 
         public override Task CheckAndUpdateIfNeeded() {
-#if !FORCE_UPDATE
-            if (!MainExecutingFile.IsPacked) {
-                LatestError = ToolsStrings.AppUpdater_UnpackedVersionMessage;
-                IsSupported = false;
-                return Task.Delay(0);
-            }
-
-            if (BuildInformation.Platform != @"x86") {
-                LatestError = "Non-x86 version doesn’t support auto-updating yet.";
-                IsSupported = false;
-                return Task.Delay(0);
-            }
-#endif
-
-            return base.CheckAndUpdateIfNeeded();
+            // Fork build: auto-update is disabled, otherwise the official package would overwrite the localized version.
+            IsSupported = false;
+            return Task.Delay(0);
         }
 
         protected override async Task<bool> CheckAndUpdateIfNeededInner() {
@@ -344,14 +332,7 @@ namespace AcManager.Tools.Miscellaneous {
             try {
                 var updateLocation = UpdateLocation;
                 if (File.Exists(updateLocation)) {
-                    if (FileVersionInfo.GetVersionInfo(updateLocation).FileVersion.IsVersionNewerThan(BuildInformation.AppVersion)) {
-                        CheckSignature(updateLocation);
-
-                        Thread.Sleep(200);
-                        RunUpdateExeAndExitIfExists();
-                        return true;
-                    }
-
+                    // Fork build: never run the official update package (it would replace the localized executable), just remove it.
                     CleanUpUpdateExeAsync().Ignore();
                 }
 
